@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PYTHONPATH=$HOME/projects/spec-lint/src python3 -m spec_lint.cli hook --event pre --target claude"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "PYTHONPATH=$HOME/projects/spec-lint/src python3 -m spec_lint.cli hook --event post --target claude"
+          }
+        ]
+      }
+    ]
+  }
+}

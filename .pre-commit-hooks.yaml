@@ -1,0 +1,7 @@
+- id: spec-lint
+  name: spec-lint
+  description: Lint REQUIREMENTS.md specifications against SPEC001-SPEC008
+  entry: spec-lint check
+  language: python
+  types: [markdown]
+  pass_filenames: true

@@ -1,0 +1,5 @@
+{
+  "name": "spec-lint",
+  "version": "0.1.0",
+  "description": "Pre-code edit guard and REQUIREMENTS.md specification linter"
+}
