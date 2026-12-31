@@ -4,9 +4,16 @@ from __future__ import annotations
 
 import io
 import json
+import os
+import subprocess
+import sys
+from collections.abc import Sequence
 from pathlib import Path
 
+import pytest
+
 from spec_lint.cli import main
+from spec_lint.models import Finding
 from spec_lint.rules import check_text
 
 _VALID_SPEC = """# Project Requirements
@@ -37,7 +44,7 @@ _VALID_SPEC = """# Project Requirements
 """
 
 
-def _rules(findings: list[object]) -> set[str]:
+def _rules(findings: Sequence[Finding]) -> set[str]:
     return {getattr(f, "rule", "") for f in findings}
 
 
@@ -117,7 +124,9 @@ def test_cli_check_missing_requirements_in_marked_dir(tmp_path: Path) -> None:
     assert rc == 1
 
 
-def test_hook_pre_and_post_agy(tmp_path: Path, monkeypatch, capsys) -> None:
+def test_hook_pre_and_post_agy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     (tmp_path / ".spec-lint").write_text("", encoding="utf-8")
     req = tmp_path / "REQUIREMENTS.md"
     src = tmp_path / "app.ts"
@@ -139,10 +148,31 @@ def test_hook_pre_and_post_agy(tmp_path: Path, monkeypatch, capsys) -> None:
     assert json.loads(capsys.readouterr().out) == {}
 
 
-def test_hook_claude_blocks_on_bad_spec(tmp_path: Path, monkeypatch) -> None:
+def test_hook_claude_blocks_on_bad_spec(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     (tmp_path / ".spec-lint").write_text("", encoding="utf-8")
     req = tmp_path / "REQUIREMENTS.md"
     req.write_text("# Incomplete\n", encoding="utf-8")
     payload = json.dumps({"tool_input": {"file_path": str(req)}})
     monkeypatch.setattr("sys.stdin", io.StringIO(payload))
     assert main(["hook", "--event", "post", "--target", "claude"]) == 2
+
+
+def test_module_entry_points_print_help(tmp_path: Path) -> None:
+    env = {
+        "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src"),
+        "PATH": os.environ["PATH"],
+    }
+    for argv in (
+        ["-m", "spec_lint.cli", "check", "--help"],
+        ["-m", "spec_lint", "check", "--help"],
+    ):
+        proc = subprocess.run(
+            [sys.executable, *argv],
+            cwd=tmp_path,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc.returncode == 0, proc.stderr
+        assert "usage: spec-lint check" in proc.stdout

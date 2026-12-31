@@ -36,11 +36,14 @@ warn_unused_configs = true
 testpaths = ["tests"]
 
 [tool.py-lint]
-size_exceptions = ["src/spec_lint/cli.py", "src/spec_lint/rules.py"]
 layout = "src"
 
 [[tool.py-lint.layers]]
 path_glob = "src/spec_lint/[!_]*.py"
+forbid_imports = ["spec_lint.cli"]
+
+[[tool.py-lint.layers]]
+path_glob = "src/spec_lint/rules/*.py"
 forbid_imports = ["spec_lint.cli"]
 
 [[tool.py-lint.layers]]
